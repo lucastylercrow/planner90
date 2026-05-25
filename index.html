@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="90 Dias">
+<title>Planner 90 Dias</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #c9a84c;
+  --gold-dim: #8a6e30;
+  --gold-glow: rgba(201,168,76,0.15);
+  --bg: #0a0a0a;
+  --bg2: #111111;
+  --bg3: #1a1a1a;
+  --border: rgba(201,168,76,0.2);
+  --border-dim: rgba(255,255,255,0.06);
+  --text: #f0ead6;
+  --text-dim: rgba(240,234,214,0.5);
+  --text-muted: rgba(240,234,214,0.25);
+  --blue: #4a90d9;
+  --blue-bg: rgba(74,144,217,0.12);
+  --green: #5a9e6a;
+  --green-bg: rgba(90,158,106,0.12);
+  --purple: #8b70cc;
+  --purple-bg: rgba(139,112,204,0.12);
+  --radius: 12px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+
+/* SPLASH */
+#splash {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  z-index: 100; transition: opacity 0.5s;
+}
+#splash .logo { font-family: 'Bebas Neue', sans-serif; font-size: 72px; color: var(--gold); letter-spacing: 4px; line-height: 1; }
+#splash .sub { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-dim); letter-spacing: 3px; text-transform: uppercase; }
+#splash .bar { width: 120px; height: 1px; background: var(--border-dim); margin-top: 8px; overflow: hidden; }
+#splash .bar-fill { height: 100%; background: var(--gold); animation: load 1.2s ease forwards; }
+@keyframes load { from { width: 0 } to { width: 100% } }
+
+/* APP SHELL */
+#app { display: flex; flex-direction: column; height: 100%; opacity: 0; transition: opacity 0.4s; }
+#app.visible { opacity: 1; }
+
+/* HEADER */
+.app-header {
+  padding: 16px 20px 12px;
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  border-bottom: 0.5px solid var(--border-dim);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.app-logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--gold); letter-spacing: 2px; }
+.header-right { display: flex; align-items: center; gap: 12px; }
+.day-badge { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-dim); letter-spacing: 1px; }
+.settings-btn { background: none; border: none; color: var(--text-dim); font-size: 20px; cursor: pointer; line-height: 1; }
+
+/* MAIN SCROLL */
+#main { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#main::-webkit-scrollbar { display: none; }
+
+/* SCREEN */
+.screen { display: none; padding: 0 0 calc(80px + var(--safe-bottom)); }
+.screen.active { display: block; }
+
+/* HOME SCREEN */
+.home-hero { padding: 24px 20px 0; }
+.hero-greeting { font-size: 13px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; font-family: 'DM Mono', monospace; margin-bottom: 4px; }
+.hero-title { font-family: 'Bebas Neue', sans-serif; font-size: 38px; color: var(--text); letter-spacing: 1px; line-height: 1.1; }
+.hero-title span { color: var(--gold); }
+
+/* PHASE SELECTOR */
+.phase-section { padding: 20px 20px 0; }
+.section-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); font-family: 'DM Mono', monospace; margin-bottom: 12px; }
+.phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.phase-card {
+  background: var(--bg3); border: 0.5px solid var(--border-dim);
+  border-radius: var(--radius); padding: 12px 10px; cursor: pointer;
+  transition: all 0.2s; text-align: center;
+}
+.phase-card.active { border-color: var(--gold); background: var(--gold-glow); }
+.phase-card .pnum { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--text-dim); line-height: 1; transition: color 0.2s; }
+.phase-card.active .pnum { color: var(--gold); }
+.phase-card .pdays { font-size: 10px; color: var(--text-muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+
+/* STATS ROW */
+.stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 16px 20px 0; }
+.stat-card { background: var(--bg3); border: 0.5px solid var(--border-dim); border-radius: var(--radius); padding: 12px; }
+.stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 30px; color: var(--text); line-height: 1; }
+.stat-lbl { font-size: 10px; color: var(--text-muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+
+/* OVERALL PROGRESS */
+.overall-progress { margin: 16px 20px 0; }
+.progress-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.progress-pct { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--gold); }
+.progress-bar { height: 2px; background: var(--border-dim); border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold-dim), var(--gold)); border-radius: 99px; transition: width 0.5s ease; }
+
+/* AREA CARDS */
+.areas-section { padding: 16px 20px 0; }
+.area-card {
+  background: var(--bg2); border: 0.5px solid var(--border-dim);
+  border-radius: var(--radius); margin-bottom: 12px; overflow: hidden;
+  cursor: pointer; transition: border-color 0.2s;
+}
+.area-card:active { opacity: 0.85; }
+.area-card-header { padding: 16px; display: flex; align-items: center; gap: 12px; }
+.area-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.area-dot.negocio { background: var(--blue); }
+.area-dot.corpo { background: var(--green); }
+.area-dot.fe { background: var(--purple); }
+.area-name { font-size: 14px; font-weight: 500; color: var(--text); flex: 1; }
+.area-pct { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); }
+.area-focus { font-size: 12px; color: var(--text-dim); padding: 0 16px 12px; margin-top: -8px; }
+.area-mini-bar { height: 1px; background: var(--border-dim); margin: 0 16px; }
+.area-mini-fill { height: 100%; transition: width 0.4s; }
+.area-mini-fill.negocio { background: var(--blue); }
+.area-mini-fill.corpo { background: var(--green); }
+.area-mini-fill.fe { background: var(--purple); }
+.area-habits-preview { padding: 10px 16px 14px; display: flex; gap: 6px; flex-wrap: wrap; }
+.habit-pill {
+  font-size: 11px; padding: 3px 8px; border-radius: 99px;
+  border: 0.5px solid var(--border-dim); color: var(--text-muted);
+}
+.habit-pill.done { color: var(--text-dim); border-color: rgba(255,255,255,0.1); text-decoration: line-through; }
+
+/* AREA DETAIL SCREEN */
+.detail-back { display: flex; align-items: center; gap: 8px; padding: 16px 20px 8px; cursor: pointer; color: var(--text-dim); font-size: 14px; border: none; background: none; }
+.detail-back svg { width: 16px; height: 16px; }
+.detail-hero { padding: 8px 20px 20px; border-bottom: 0.5px solid var(--border-dim); }
+.detail-icon { font-size: 32px; margin-bottom: 8px; }
+.detail-title { font-family: 'Bebas Neue', sans-serif; font-size: 32px; letter-spacing: 1px; }
+.detail-title.negocio { color: var(--blue); }
+.detail-title.corpo { color: var(--green); }
+.detail-title.fe { color: var(--purple); }
+.detail-goal { font-size: 13px; color: var(--text-dim); margin-top: 4px; line-height: 1.5; }
+.detail-progress { margin-top: 12px; }
+.detail-pbar { height: 3px; background: var(--border-dim); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+.detail-pfill { height: 100%; border-radius: 99px; transition: width 0.4s; }
+.detail-pfill.negocio { background: var(--blue); }
+.detail-pfill.corpo { background: var(--green); }
+.detail-pfill.fe { background: var(--purple); }
+
+/* HABITS LIST */
+.habits-section { padding: 16px 20px 0; }
+.habit-item {
+  display: flex; align-items: flex-start; gap: 12px; padding: 14px 0;
+  border-bottom: 0.5px solid var(--border-dim); cursor: pointer;
+}
+.habit-item:last-child { border-bottom: none; }
+.habit-check-box {
+  width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--border-dim);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; margin-top: 1px;
+}
+.habit-check-box.negocio.done { background: var(--blue); border-color: var(--blue); }
+.habit-check-box.corpo.done { background: var(--green); border-color: var(--green); }
+.habit-check-box.fe.done { background: var(--purple); border-color: var(--purple); }
+.habit-check-icon { opacity: 0; transition: opacity 0.15s; }
+.habit-check-box.done .habit-check-icon { opacity: 1; }
+.habit-text { font-size: 15px; color: var(--text); line-height: 1.5; flex: 1; transition: color 0.2s; }
+.habit-text.done { color: var(--text-muted); text-decoration: line-through; }
+
+/* CALIBRATION */
+.cal-section { padding: 16px 20px; }
+.cal-title { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); font-family: 'DM Mono', monospace; margin-bottom: 10px; }
+.cal-options { display: flex; gap: 8px; }
+.cal-btn {
+  flex: 1; padding: 10px 6px; border-radius: var(--radius); text-align: center;
+  font-size: 12px; border: 0.5px solid var(--border-dim); background: var(--bg3);
+  color: var(--text-dim); cursor: pointer; transition: all 0.2s;
+}
+.cal-btn.active.negocio { border-color: var(--blue); background: var(--blue-bg); color: var(--blue); }
+.cal-btn.active.corpo { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+.cal-btn.active.fe { border-color: var(--purple); background: var(--purple-bg); color: var(--purple); }
+
+/* JOURNAL SCREEN */
+.journal-header { padding: 20px 20px 0; }
+.journal-date { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 4px; }
+.journal-title-big { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--text); letter-spacing: 1px; }
+.journal-entry { margin: 16px 20px 0; }
+.journal-textarea {
+  width: 100%; background: var(--bg3); border: 0.5px solid var(--border-dim);
+  border-radius: var(--radius); color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 15px; line-height: 1.7; padding: 14px; resize: none; min-height: 120px;
+  outline: none; transition: border-color 0.2s;
+}
+.journal-textarea:focus { border-color: var(--gold); }
+.journal-textarea::placeholder { color: var(--text-muted); }
+.journal-save { margin-top: 10px; width: 100%; padding: 12px; background: var(--gold-glow); border: 0.5px solid var(--gold); border-radius: var(--radius); color: var(--gold); font-size: 14px; font-family: 'DM Mono', monospace; letter-spacing: 1px; cursor: pointer; transition: all 0.2s; }
+.journal-save:active { opacity: 0.7; }
+.past-entries { padding: 16px 20px 0; }
+.entry-card { background: var(--bg3); border: 0.5px solid var(--border-dim); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+.entry-date { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: 1px; margin-bottom: 6px; }
+.entry-text { font-size: 14px; color: var(--text-dim); line-height: 1.6; }
+.entry-del { float: right; background: none; border: none; color: var(--text-muted); font-size: 16px; cursor: pointer; margin-top: -2px; }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  padding-bottom: var(--safe-bottom);
+  background: rgba(10,10,10,0.95); border-top: 0.5px solid var(--border-dim);
+  display: flex; backdrop-filter: blur(10px);
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 0; cursor: pointer; border: none; background: none;
+  color: var(--text-muted); font-size: 10px; font-family: 'DM Mono', monospace;
+  letter-spacing: 0.5px; text-transform: uppercase; transition: color 0.2s;
+}
+.nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nav-btn.active { color: var(--gold); }
+
+/* UTIL */
+.divider { height: 0.5px; background: var(--border-dim); margin: 0 20px; }
+.empty-state { padding: 40px 20px; text-align: center; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="logo">90</div>
+  <div class="sub">Dias · Lucas Tyler</div>
+  <div class="bar"><div class="bar-fill"></div></div>
+</div>
+
+<div id="app">
+  <header class="app-header">
+    <div class="app-logo">PLANNER</div>
+    <div class="header-right">
+      <div class="day-badge" id="day-badge">DIA 1</div>
+    </div>
+  </header>
+
+  <div id="main">
+
+    <!-- HOME -->
+    <div class="screen active" id="screen-home">
+      <div class="home-hero">
+        <div class="hero-greeting" id="greeting">Bom dia, Lucas</div>
+        <div class="hero-title">Sua missão<br><span>de 90 dias</span></div>
+      </div>
+
+      <div class="phase-section" style="margin-top:20px">
+        <div class="section-label">Fase atual</div>
+        <div class="phases">
+          <div class="phase-card active" id="pc0" onclick="setPhase(0)">
+            <div class="pnum">01</div>
+            <div class="pdays">Dias 1–30</div>
+          </div>
+          <div class="phase-card" id="pc1" onclick="setPhase(1)">
+            <div class="pnum">02</div>
+            <div class="pdays">Dias 31–60</div>
+          </div>
+          <div class="phase-card" id="pc2" onclick="setPhase(2)">
+            <div class="pnum">03</div>
+            <div class="pdays">Dias 61–90</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-num" id="s-done">0</div><div class="stat-lbl">Feitos</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-left">90</div><div class="stat-lbl">Restantes</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-pct">0%</div><div class="stat-lbl">Progresso</div></div>
+      </div>
+
+      <div class="overall-progress">
+        <div class="progress-header">
+          <div class="section-label" style="margin:0">Progresso geral</div>
+          <div class="progress-pct" id="overall-pct">0%</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="overall-bar" style="width:0%"></div></div>
+      </div>
+
+      <div class="areas-section">
+        <div class="section-label" style="margin-bottom:12px">Frentes ativas</div>
+        <div id="area-cards"></div>
+      </div>
+    </div>
+
+    <!-- DETAIL -->
+    <div class="screen" id="screen-detail">
+      <button class="detail-back" onclick="showHome()">
+        <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        Voltar
+      </button>
+      <div id="detail-content"></div>
+    </div>
+
+    <!-- JOURNAL -->
+    <div class="screen" id="screen-journal">
+      <div class="journal-header">
+        <div class="journal-date" id="j-date"></div>
+        <div class="journal-title-big">Diário</div>
+      </div>
+      <div class="journal-entry">
+        <textarea class="journal-textarea" id="j-input" placeholder="O que aconteceu hoje? O que fez, o que faltou, como se sentiu..." rows="5"></textarea>
+        <button class="journal-save" onclick="saveEntry()">SALVAR ENTRADA</button>
+      </div>
+      <div class="past-entries">
+        <div class="section-label">Entradas anteriores</div>
+        <div id="entries-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-home" onclick="navTo('home')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Início
+    </button>
+    <button class="nav-btn" id="nav-journal" onclick="navTo('journal')">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Diário
+    </button>
+  </nav>
+</div>
+
+<script>
+const AREAS = [
+  {
+    id:'negocio', cls:'negocio', label:'Waffle Station', icon:'☕',
+    goal:'Atingir R$16.000/mês de receita',
+    phases:[
+      {focus:'Estrutura de vendas e iFood', habits:['Publicar novo produto no iFood','Acompanhar faturamento diário no caixa','Produzir 1 conteúdo para Instagram','Revisar CMV da semana (toda sexta)']},
+      {focus:'Escala de canal e marketing', habits:['Executar pelo menos 1 ação de captação','Atualizar cardápio com foto profissional','Registrar reclamações e elogios do dia','Fechar relatório semanal de custos']},
+      {focus:'Consolidação e meta R$16k', habits:['Projetar faturamento do mês em andamento','Testar produto de alto ticket','Acompanhar métricas iFood (impressões, conversão)','Planejar ação para o próximo mês']}
+    ]
+  },
+  {
+    id:'corpo', cls:'corpo', label:'Corpo & Treino', icon:'💪',
+    goal:'Completar split UL A/B + 12 semanas de corrida',
+    phases:[
+      {focus:'Consistência — não falhar', habits:['Treinar conforme split do dia (UL A/B)','Ingerir meta proteica (~170g)','Correr ou fazer cardio programado','Dormir 7h+ / cama antes das 23h']},
+      {focus:'Progressão de carga', habits:['Registrar carga usada em cada exercício','Bater PR semanal em pelo menos 1 movimento','Correr distância da semana atual do programa','Controlar ingestão de calorias (bulking)']},
+      {focus:'Avaliação e ajuste corporal', habits:['Tirar foto de progresso (toda segunda)','Medir peso em jejum (toda segunda)','Correr sub-28min (objetivo final 5km)','Avaliar plano de treino com Elaine']}
+    ]
+  },
+  {
+    id:'fe', cls:'fe', label:'Fé & Vida Interior', icon:'✝️',
+    goal:'Consistência no altar da manhã + crescimento espiritual real',
+    phases:[
+      {focus:'Estabelecer o ritual', habits:['Devocional matinal (ACTS) — sem pular','Ler 1 capítulo da Bíblia por dia','Orar com Elaine pelo menos 3x na semana','Registrar 1 insight no caderno CAMPO (alma)']},
+      {focus:'Aprofundamento', habits:['Ler Spurgeon ou similar 15min por dia','Praticar gratidão ativa (3 coisas antes de dormir)','Jejum voluntário ao menos 1x na fase','Compartilhar 1 reflexão com Elaine na semana']},
+      {focus:'Integração — fé e vida prática', habits:['Avaliar como a fé moldou decisões do negócio','Escrever carta-oração de encerramento dos 90 dias','Revisitar devocional dos dias difíceis','Definir próximo passo espiritual']}
+    ]
+  }
+];
+
+let state = {
+  phase: 0,
+  checks: {},
+  cals: {},
+  startDate: null,
+  entries: []
+};
+
+function load() {
+  try {
+    const s = localStorage.getItem('p90_state');
+    if (s) state = { ...state, ...JSON.parse(s) };
+    if (!state.startDate) {
+      state.startDate = new Date().toISOString();
+      save();
+    }
+  } catch(e) {}
+}
+
+function save() {
+  try { localStorage.setItem('p90_state', JSON.stringify(state)); } catch(e) {}
+}
+
+function getDayNumber() {
+  const start = new Date(state.startDate);
+  const now = new Date();
+  return Math.min(90, Math.max(1, Math.floor((now - start) / 86400000) + 1));
+}
+
+function getProgress() {
+  let done = 0, total = 0;
+  AREAS.forEach(a => {
+    for (let p = 0; p < 3; p++) {
+      a.phases[p].habits.forEach((_, i) => {
+        total++;
+        if (state.checks[`${a.id}_${p}_${i}`]) done++;
+      });
+    }
+  });
+  return { done, total, pct: total ? Math.round(done / total * 100) : 0 };
+}
+
+function getAreaProgress(areaId) {
+  const area = AREAS.find(a => a.id === areaId);
+  const habits = area.phases[state.phase].habits;
+  const done = habits.filter((_, i) => state.checks[`${areaId}_${state.phase}_${i}`]).length;
+  return { done, total: habits.length, pct: Math.round(done / habits.length * 100) };
+}
+
+function setPhase(p) {
+  state.phase = p;
+  save();
+  [0,1,2].forEach(i => document.getElementById(`pc${i}`).classList.toggle('active', i === p));
+  renderHome();
+}
+
+function renderHome() {
+  const day = getDayNumber();
+  document.getElementById('day-badge').textContent = `DIA ${day}`;
+
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  document.getElementById('greeting').textContent = `${greet}, Lucas`;
+
+  const { done, total, pct } = getProgress();
+  const daysLeft = 90 - day;
+  document.getElementById('s-done').textContent = done;
+  document.getElementById('s-left').textContent = Math.max(0, daysLeft);
+  document.getElementById('s-pct').textContent = pct + '%';
+  document.getElementById('overall-pct').textContent = pct + '%';
+  document.getElementById('overall-bar').style.width = pct + '%';
+
+  const container = document.getElementById('area-cards');
+  container.innerHTML = AREAS.map(area => {
+    const { done: ad, total: at, pct: ap } = getAreaProgress(area.id);
+    const phData = area.phases[state.phase];
+    const previewHabits = phData.habits.slice(0, 3);
+    return `<div class="area-card" onclick="showDetail('${area.id}')">
+      <div class="area-card-header">
+        <div class="area-dot ${area.cls}"></div>
+        <div class="area-name">${area.label}</div>
+        <div class="area-pct">${ad}/${at}</div>
+      </div>
+      <div class="area-focus">${phData.focus}</div>
+      <div class="area-mini-bar"><div class="area-mini-fill ${area.cls}" style="width:${ap}%;height:1px"></div></div>
+      <div class="area-habits-preview">
+        ${previewHabits.map((h, i) => {
+          const done = state.checks[`${area.id}_${state.phase}_${i}`];
+          return `<span class="habit-pill ${done ? 'done' : ''}">${h.split(' ').slice(0,3).join(' ')}…</span>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(areaId) {
+  const area = AREAS.find(a => a.id === areaId);
+  const phData = area.phases[state.phase];
+  const { done, total, pct } = getAreaProgress(areaId);
+  const calVal = state.cals[areaId];
+
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-hero">
+      <div class="detail-icon">${area.icon}</div>
+      <div class="detail-title ${area.cls}">${area.label}</div>
+      <div class="detail-goal">${area.goal}</div>
+      <div class="detail-progress">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;color:var(--text-muted);font-family:'DM Mono',monospace;letter-spacing:1px;text-transform:uppercase">Fase ${state.phase + 1} — ${phData.focus}</span>
+          <span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--${area.cls === 'negocio' ? 'blue' : area.cls === 'corpo' ? 'green' : 'purple'})">${done}/${total}</span>
+        </div>
+        <div class="detail-pbar"><div class="detail-pfill ${area.cls}" style="width:${pct}%"></div></div>
+      </div>
+    </div>
+
+    <div class="habits-section">
+      <div class="section-label">Hábitos diários</div>
+      ${phData.habits.map((h, i) => {
+        const key = `${areaId}_${state.phase}_${i}`;
+        const done = !!state.checks[key];
+        return `<div class="habit-item" onclick="toggleHabit('${key}','${areaId}')">
+          <div class="habit-check-box ${area.cls} ${done ? 'done' : ''}">
+            <svg class="habit-check-icon" width="12" height="12" viewBox="0 0 24 24" stroke="white" fill="none" stroke-width="3" stroke-linecap="round">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+          </div>
+          <div class="habit-text ${done ? 'done' : ''}">${h}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="divider" style="margin-top:8px"></div>
+
+    <div class="cal-section">
+      <div class="cal-title">Recalibração — como está essa frente?</div>
+      <div class="cal-options">
+        <button class="cal-btn ${calVal === 'facil' ? 'active ' + area.cls : ''}" onclick="setCal('${areaId}','facil')">Fácil demais</button>
+        <button class="cal-btn ${calVal === 'certo' ? 'active ' + area.cls : ''}" onclick="setCal('${areaId}','certo')">No ponto ✓</button>
+        <button class="cal-btn ${calVal === 'pesado' ? 'active ' + area.cls : ''}" onclick="setCal('${areaId}','pesado')">Sobrecarregado</button>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-detail').classList.add('active');
+  document.getElementById('main').scrollTo(0, 0);
+}
+
+function toggleHabit(key, areaId) {
+  state.checks[key] = !state.checks[key];
+  save();
+  showDetail(areaId);
+}
+
+function setCal(areaId, val) {
+  state.cals[areaId] = state.cals[areaId] === val ? null : val;
+  save();
+  showDetail(areaId);
+}
+
+function showHome() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-home').classList.add('active');
+  renderHome();
+}
+
+function navTo(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`screen-${name}`).classList.add('active');
+  document.getElementById(`nav-${name}`).classList.add('active');
+  document.getElementById('main').scrollTo(0, 0);
+  if (name === 'journal') renderJournal();
+  if (name === 'home') renderHome();
+}
+
+function renderJournal() {
+  const now = new Date();
+  document.getElementById('j-date').textContent = now.toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' }).toUpperCase();
+  const list = document.getElementById('entries-list');
+  if (!state.entries.length) {
+    list.innerHTML = '<div class="empty-state">Nenhuma entrada ainda.<br>Comece a registrar seu progresso diário.</div>';
+    return;
+  }
+  list.innerHTML = [...state.entries].reverse().map((e, idx) => `
+    <div class="entry-card">
+      <button class="entry-del" onclick="deleteEntry(${state.entries.length - 1 - idx})">×</button>
+      <div class="entry-date">${e.date}</div>
+      <div class="entry-text">${e.text.replace(/\n/g, '<br>')}</div>
+    </div>
+  `).join('');
+}
+
+function saveEntry() {
+  const text = document.getElementById('j-input').value.trim();
+  if (!text) return;
+  const now = new Date();
+  state.entries.push({
+    date: now.toLocaleDateString('pt-BR', { weekday:'short', day:'numeric', month:'short', year:'numeric' }).toUpperCase(),
+    text
+  });
+  save();
+  document.getElementById('j-input').value = '';
+  renderJournal();
+}
+
+function deleteEntry(idx) {
+  if (confirm('Apagar esta entrada?')) {
+    state.entries.splice(idx, 1);
+    save();
+    renderJournal();
+  }
+}
+
+// INIT
+load();
+setTimeout(() => {
+  document.getElementById('splash').style.opacity = '0';
+  setTimeout(() => {
+    document.getElementById('splash').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    renderHome();
+  }, 500);
+}, 1400);
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "Planner 90 Dias — Lucas Tyler",
+  "short_name": "90 Dias",
+  "description": "Planner de 90 dias para Waffle Station, Corpo & Treino e Fé",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
